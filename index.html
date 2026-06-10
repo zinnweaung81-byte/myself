@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<!-- 이 파일 하나가 곧 웹사이트입니다. 더블클릭하면 브라우저에서 열려요. -->
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>나의 할 일 목록</title>
+
+  <!-- ===== CSS: 화면의 '디자인'을 담당하는 부분 ===== -->
+  <style>
+    body {
+      font-family: -apple-system, "맑은 고딕", sans-serif;
+      background: #4d6532;
+      display: flex;
+      justify-content: center;
+      padding: 40px 16px;
+      margin: 0;
+    }
+
+    .card {
+      background: #dbecd6;
+      width: 100%;
+      max-width: 920px;
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 8px 24px rgba(8, 8, 8, 0.08);
+      display: flex;
+      gap: 28px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+
+    .todo-panel {
+      flex: 1 1 520px;
+      min-width: 280px;
+    }
+
+    .calendar-panel {
+      width: 300px;
+      min-width: 260px;
+      background: #fff;
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: inset 0 0 0 1px rgba(86, 130, 3, 0.08);
+    }
+
+    .calendar-panel h2 {
+      margin: 0 0 10px;
+      font-size: 18px;
+      color: #222;
+    }
+
+    .calendar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      color: #568203;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .day-name,
+    .date-cell {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 38px;
+      border-radius: 12px;
+    }
+
+    .day-name {
+      color: #568203;
+      font-size: 12px;
+      font-weight: 700;
+      background: #f7f8f2;
+    }
+
+    .date-cell {
+      background: #f6f9ec;
+      color: #4a4a4a;
+      font-size: 14px;
+    }
+
+    .date-cell.empty {
+      background: transparent;
+    }
+
+    .today-cell {
+      background: #568203;
+      color: #fff;
+      font-weight: 700;
+      box-shadow: 0 2px 6px rgba(86, 130, 3, 0.18);
+    }
+
+    .date-cell.selected {
+      background: #d4e4b1;
+      border: 2px solid #568203;
+      position: relative;
+      padding-top: 8px;
+      padding-right: 8px;
+    }
+    .date-cell.selected::after {
+      content: "+";
+      position: absolute;
+      top: -10px;
+      right: 6px;
+      width: 22px;
+      height: 22px;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      background: #fff;
+      border: 1px solid #568203;
+      border-radius: 50%;
+      color: #568203;
+      font-weight: 700;
+      font-size: 14px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+      z-index: 2;
+    }
+
+    .calendar-info {
+      margin-top: 14px;
+      color: #516c2a;
+      font-size: 13px;
+      min-height: 18px;
+    }
+
+    button:disabled,
+    #addBtn:disabled {
+      background: #c4d3a8;
+      cursor: not-allowed;
+    }
+
+    @media (max-width: 760px) {
+      body {
+        padding: 24px 12px;
+      }
+      .card {
+        flex-direction: column;
+      }
+      .calendar-panel {
+        width: 100%;
+      }
+    }
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: 22px;
+      color: #222;
+    }
+
+    /* 제목 아래 오늘 날짜 */
+    .today {
+      margin: 0 0 20px;
+      font-size: 14px;
+      color: #568203;   /* 아보카도 초록색 */
+      font-weight: 600;
+    }
+
+    /* ===== 폴더(카테고리) 줄 ===== */
+    .folders {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .user-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .user-bar .user-info {
+      min-width: 180px;
+      font-size: 14px;
+      color: #334018;
+      font-weight: 600;
+    }
+    .small-btn,
+    #changeUserBtn {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: none;
+      background: #568203;
+      color: #fff;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .small-btn:hover,
+    #changeUserBtn:hover {
+      background: #46690b;
+    }
+
+    /* 폴더 한 개 (알약 모양 버튼) */
+    .folder-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .folder-btn {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid #ddd;
+      background: #fff;
+      color: #555;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .folder-delete {
+      width: 24px;
+      height: 24px;
+      border: none;
+      border-radius: 50%;
+      background: #ff5b5b;
+      color: #fff;
+      font-size: 14px;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .folder-delete:hover {
+      background: #d84646;
+    }
+    /* 지금 선택된 폴더는 아보카도 초록색으로 강조 */
+    .folder-btn.active {
+      background: #568203;
+      color: #fff;
+      border-color: #bad883;
+    }
+
+    /* '+ 폴더' 추가 버튼 (점선 테두리) */
+    .add-folder {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px dashed #bbb;
+      background: #fff;
+      color: #999;
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    /* 입력창 + 추가 버튼 */
+    .input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    #taskInput {
+      flex: 1;
+      padding: 12px 14px;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      font-size: 15px;
+      outline: none;
+    }
+    #taskInput:focus { border-color: #568203; }
+
+    #addBtn {
+      padding: 12px 18px;
+      border: none;
+      background: #568203;   /* 아보카도 초록색 */
+      color: #fff;
+      font-size: 15px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    #addBtn:hover { background: #46690b; }
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 6px;
+      border-bottom: 1px solid #f0f0f0;
+      list-style: none;
+    }
+
+    li.done span {
+      text-decoration: line-through;
+      color: #aaa;
+    }
+
+    li span { flex: 1; font-size: 15px; }
+
+    /* 체크박스 색깔을 아보카도 초록색으로 */
+    li input[type="checkbox"] {
+      accent-color: #568203;
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+    }
+
+    .delBtn {
+      border: none;
+      background: transparent;
+      color: #ff5b5b;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    ul { padding: 0; margin: 0; }
+
+    .empty {
+      text-align: center;
+      color: #bbb;
+      padding: 20px 0;
+    }
+
+    /* ===== 직접 만든 입력창(모달) ===== */
+    .overlay {
+      display: none;               /* 평소엔 숨김 */
+      position: fixed;
+      inset: 0;                    /* 화면 전체 덮기 */
+      background: rgba(0, 0, 0, 0.4);
+      justify-content: center;
+      align-items: center;
+    }
+    .overlay.show { display: flex; } /* 보일 때만 flex */
+
+    .modal {
+      background: #fff;
+      width: 90%;
+      max-width: 320px;
+      border-radius: 14px;
+      padding: 22px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+    }
+    .modal h2 { margin: 0 0 14px; font-size: 17px; color: #222; }
+
+    #folderNameInput {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px 12px;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      font-size: 15px;
+      outline: none;
+      margin-bottom: 16px;
+    }
+    #folderNameInput:focus { border-color: #568203; }
+
+    .modal-btns {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+    /* OK 버튼: 꽉 찬 아보카도 초록 */
+    .ok-btn {
+      padding: 9px 18px;
+      border: none;
+      background: #568203;
+      color: #fff;
+      border-radius: 9px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .ok-btn:hover { background: #46690b; }
+    /* 취소 버튼: 흰 바탕 + 초록 글씨/테두리 */
+    .cancel-btn {
+      padding: 9px 18px;
+      border: 1px solid #568203;
+      background: #fff;
+      color: #568203;
+      border-radius: 9px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .cancel-btn:hover { background: #f1f6e8; }
+  </style>
+</head>
+
+<body>
+  <!-- ===== HTML: 화면에 보이는 '뼈대' ===== -->
+  <div class="card">
+    <div class="todo-panel">
+      <h1>나의 할 일</h1>
+      <p class="today" id="todayLabel"></p>
+
+      <div class="user-bar">
+        <div class="user-info">
+          <button id="changeUserBtn" class="small-btn">등록</button>
+          <span id="currentUserLabel">로그인 필요</span>
+        </div>
+      </div>
+
+      <!-- 폴더(카테고리)들이 여기에 자동으로 채워집니다 -->
+      <div class="folders" id="folderBar"></div>
+
+      <div class="input-row">
+        <input type="text" id="taskInput" placeholder="할 일을 입력하세요">
+        <button id="addBtn">추가</button>
+      </div>
+
+      <ul id="taskList"></ul>
+    </div>
+
+    <aside class="calendar-panel">
+      <div class="calendar-header">
+        <h2>달력</h2>
+        <div id="monthLabel"></div>
+      </div>
+      <div class="calendar-grid" id="calendarGrid"></div>
+      <div class="calendar-info" id="selectedDateLabel">날짜를 선택해 주세요</div>
+    </aside>
+  </div>
+
+  <!-- 폴더 추가용 직접 만든 입력창 (평소엔 숨겨져 있음) -->
+  <div class="overlay" id="folderModal">
+    <div class="modal">
+      <h2>새 폴더 만들기</h2>
+      <input type="text" id="folderNameInput" placeholder="폴더 이름">
+      <div class="modal-btns">
+        <button class="cancel-btn" id="modalCancel">취소</button>
+        <button class="ok-btn" id="modalOk">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="loginModal">
+    <div class="modal">
+      <h2>로그인 / 사용자 등록</h2>
+      <input type="text" id="loginNameInput" placeholder="사용자명">
+      <input type="password" id="loginPasswordInput" placeholder="비밀번호">
+      <p id="loginNotice" style="margin:0 0 14px; font-size:13px; color:#777;">기존 사용자면 비밀번호를 입력하고, 처음이면 새 비밀번호를 입력하세요.</p>
+      <div class="modal-btns">
+        <button class="cancel-btn" id="loginCancel">취소</button>
+        <button class="ok-btn" id="loginOk">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== JavaScript: '동작'을 담당하는 부분 ===== -->
+  <script>
+    const input = document.getElementById("taskInput");
+    const addBtn = document.getElementById("addBtn");
+    const list = document.getElementById("taskList");
+    const folderBar = document.getElementById("folderBar");
+    const calendarGrid = document.getElementById("calendarGrid");
+    const monthLabel = document.getElementById("monthLabel");
+    const selectedDateLabel = document.getElementById("selectedDateLabel");
+    const changeUserBtn = document.getElementById("changeUserBtn");
+    const currentUserLabel = document.getElementById("currentUserLabel");
+    const loginModal = document.getElementById("loginModal");
+    const loginNameInput = document.getElementById("loginNameInput");
+    const loginPasswordInput = document.getElementById("loginPasswordInput");
+    const loginNotice = document.getElementById("loginNotice");
+
+    let selectedDate = null;
+
+    function updateSelectedDateLabel() {
+      if (selectedDate) {
+        selectedDateLabel.textContent = `${selectedDate} 선택됨`;
+        addBtn.disabled = false;
+        input.placeholder = `${selectedDate}에 추가할 할 일을 입력하세요`;
+      } else {
+        selectedDateLabel.textContent = "날짜를 선택해 주세요";
+        addBtn.disabled = true;
+        input.placeholder = "날짜를 선택하세요";
+      }
+    }
+
+    function formatDateKey(year, month, day) {
+      return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    }
+
+    const storedUser = localStorage.getItem("currentUser");
+    let currentUser = storedUser ? storedUser : null;
+    let users = JSON.parse(localStorage.getItem("users") || "[]");
+    let folders = ["할 일", "공부", "장보기"];
+    let tasks = [];
+    let currentFolder = folders[0];
+
+    function getUserKey(key) {
+      return `${key}_${currentUser}`;
+    }
+
+    function saveUsers() {
+      localStorage.setItem("users", JSON.stringify(users));
+    }
+
+    function updateUserLabel() {
+      if (currentUser) {
+        currentUserLabel.textContent = `사용자: ${currentUser}`;
+      } else {
+        currentUserLabel.textContent = "로그인 필요";
+      }
+    }
+
+    function showLoginModal(prefillName = "") {
+      loginModal.classList.add("show");
+      loginNameInput.value = prefillName;
+      loginPasswordInput.value = "";
+      loginNotice.textContent = "기존 사용자면 비밀번호를 입력하고, 처음이면 새 비밀번호를 입력하세요.";
+      loginNameInput.focus();
+    }
+
+    function hideLoginModal() {
+      loginModal.classList.remove("show");
+    }
+
+    function loadUserData() {
+      if (!currentUser) {
+        showLoginModal();
+        return;
+      }
+
+      updateUserLabel();
+      const storedFolders = localStorage.getItem(getUserKey("folders"));
+      const storedTasks = localStorage.getItem(getUserKey("tasks"));
+      const storedCurrentFolder = localStorage.getItem(getUserKey("currentFolder"));
+
+      folders = storedFolders ? JSON.parse(storedFolders) : ["할 일", "공부", "장보기"];
+      tasks = storedTasks ? JSON.parse(storedTasks) : [];
+      currentFolder = storedCurrentFolder || folders[0];
+
+      save();
+    }
+
+    function renderUserInfo() {
+      updateUserLabel();
+    }
+
+    function handleLogin() {
+      const name = loginNameInput.value.trim();
+      const password = loginPasswordInput.value;
+      if (!name || !password) {
+        loginNotice.textContent = "사용자명과 비밀번호를 모두 입력해 주세요.";
+        return;
+      }
+
+      const existing = users.find((user) => user.name === name);
+      if (existing) {
+        if (existing.password !== password) {
+          loginNotice.textContent = "비밀번호가 틀렸습니다.";
+          return;
+        }
+        currentUser = name;
+        localStorage.setItem("currentUser", currentUser);
+        hideLoginModal();
+        loadUserData();
+      } else {
+        users.push({ name, password });
+        saveUsers();
+        currentUser = name;
+        localStorage.setItem("currentUser", currentUser);
+        hideLoginModal();
+        loadUserData();
+      }
+    }
+
+    function openChangeUser() {
+      showLoginModal();
+    }
+
+    // 데이터는 사용자별로 저장
+    function save() {
+      if (!currentUser) return;
+      localStorage.setItem(getUserKey("folders"), JSON.stringify(folders));
+      localStorage.setItem(getUserKey("tasks"), JSON.stringify(tasks));
+      localStorage.setItem(getUserKey("currentFolder"), currentFolder);
+      localStorage.setItem("currentUser", currentUser);
+      renderUserInfo();
+      renderFolders();
+      render();
+    }
+
+    // 폴더 버튼들을 그리는 함수
+    function renderFolders() {
+      folderBar.innerHTML = "";
+
+      folders.forEach((name) => {
+        const item = document.createElement("div");
+        item.className = "folder-item";
+
+        const btn = document.createElement("button");
+        btn.className = "folder-btn" + (name === currentFolder ? " active" : "");
+        btn.textContent = name;
+        btn.onclick = () => {
+          currentFolder = name;
+          save();
+        };
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.className = "folder-delete";
+        deleteBtn.textContent = "×";
+        deleteBtn.title = "폴더 삭제";
+        deleteBtn.onclick = (event) => {
+          event.stopPropagation();
+          deleteFolder(name);
+        };
+
+        item.append(btn, deleteBtn);
+        folderBar.appendChild(item);
+      });
+
+      // '+ 폴더' 추가 버튼 → 직접 만든 입력창(모달)을 띄움
+      const addF = document.createElement("button");
+      addF.className = "add-folder";
+      addF.textContent = "+ 폴더";
+      addF.onclick = openFolderModal;
+      folderBar.appendChild(addF);
+    }
+
+    // ===== 폴더 추가 모달 동작 =====
+    const folderModal = document.getElementById("folderModal");
+    const folderNameInput = document.getElementById("folderNameInput");
+
+    function openFolderModal() {
+      folderNameInput.value = "";
+      folderModal.classList.add("show");
+      folderNameInput.focus();
+    }
+    function closeFolderModal() {
+      folderModal.classList.remove("show");
+    }
+    function confirmFolder() {
+      const name = folderNameInput.value.trim();
+      if (name !== "") {
+        folders.push(name);
+        currentFolder = name; // 새로 만든 폴더로 바로 이동
+        save();
+      }
+      closeFolderModal();
+    }
+
+    document.getElementById("modalOk").onclick = confirmFolder;
+    document.getElementById("modalCancel").onclick = closeFolderModal;
+    document.getElementById("loginOk").onclick = handleLogin;
+    document.getElementById("loginCancel").onclick = hideLoginModal;
+    changeUserBtn.onclick = openChangeUser;
+
+    // 입력창에서 엔터 → 확인
+    folderNameInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") confirmFolder();
+      if (e.key === "Escape") closeFolderModal();
+    });
+    loginNameInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") loginPasswordInput.focus();
+      if (e.key === "Escape") hideLoginModal();
+    });
+    loginPasswordInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") handleLogin();
+      if (e.key === "Escape") hideLoginModal();
+    });
+
+    // 할 일 목록을 그리는 함수 (지금 폴더의 할 일만)
+    function render() {
+      list.innerHTML = "";
+
+      // 지금 폴더에 속한 할 일만 골라냄
+      const visible = tasks
+        .map((task, index) => ({ task, index }))
+        .filter(({ task }) => {
+          if (task.folder !== currentFolder) return false;
+          if (!selectedDate) return true;
+          return task.date === selectedDate;
+        });
+
+      if (visible.length === 0) {
+        list.innerHTML = selectedDate
+          ? '<p class="empty">선택한 날짜에 할 일이 없어요</p>'
+          : '<p class="empty">이 폴더엔 할 일이 없어요</p>';
+        return;
+      }
+
+      visible.forEach(({ task, index }) => {
+        const li = document.createElement("li");
+        if (task.done) li.classList.add("done");
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = task.done;
+        checkbox.onclick = () => {
+          tasks[index].done = !tasks[index].done;
+          save();
+        };
+
+        const span = document.createElement("span");
+        span.textContent = task.text;
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "delBtn";
+        if (task.done) {
+          delBtn.textContent = "★";
+          delBtn.style.color = "#568203";
+        } else {
+          delBtn.textContent = "✕";
+        }
+        delBtn.onclick = () => {
+          tasks.splice(index, 1);
+          save();
+        };
+
+        li.append(checkbox, span, delBtn);
+        list.appendChild(li);
+      });
+    }
+
+    // 할 일 추가 (지금 보고 있는 폴더에 추가됨)
+    function addTask() {
+      const text = input.value.trim();
+      if (text === "" || !selectedDate) return;
+      tasks.push({ text: text, done: false, folder: currentFolder, date: selectedDate });
+      input.value = "";
+      save();
+    }
+
+    function deleteFolder(name) {
+      if (!confirm(`${name} 폴더를 삭제하시겠습니까? 이 폴더에 속한 할 일도 모두 삭제됩니다.`)) {
+        return;
+      }
+      folders = folders.filter((folder) => folder !== name);
+      tasks = tasks.filter((task) => task.folder !== name);
+      if (currentFolder === name) {
+        currentFolder = folders[0] || "";
+      }
+      save();
+    }
+
+    addBtn.onclick = addTask;
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") addTask();
+    });
+
+    // 오늘 날짜를 화면에 표시
+    const now = new Date();
+    const days = ["일", "월", "화", "수", "목", "금", "토"];
+    const dateText =
+      now.getFullYear() + "년 " +
+      (now.getMonth() + 1) + "월 " +
+      now.getDate() + "일 (" + days[now.getDay()] + ")";
+    document.getElementById("todayLabel").textContent = "오늘 · " + dateText;
+
+    // 달력을 화면에 그리는 함수
+    function renderCalendar() {
+      const today = new Date();
+      const year = today.getFullYear();
+      const month = today.getMonth();
+      const firstDay = new Date(year, month, 1).getDay();
+      const lastDate = new Date(year, month + 1, 0).getDate();
+
+      monthLabel.textContent = `${year}년 ${month + 1}월`;
+      calendarGrid.innerHTML = "";
+
+      const weekDays = ["일", "월", "화", "수", "목", "금", "토"];
+      weekDays.forEach((day) => {
+        const cell = document.createElement("div");
+        cell.className = "day-name";
+        cell.textContent = day;
+        calendarGrid.appendChild(cell);
+      });
+
+      for (let i = 0; i < firstDay; i++) {
+        const blank = document.createElement("div");
+        blank.className = "date-cell empty";
+        calendarGrid.appendChild(blank);
+      }
+
+      for (let day = 1; day <= lastDate; day++) {
+        const cell = document.createElement("div");
+        cell.className = "date-cell";
+        cell.textContent = day;
+        const dateKey = formatDateKey(year, month, day);
+        if (day === today.getDate()) {
+          cell.classList.add("today-cell");
+        }
+        if (dateKey === selectedDate) {
+          cell.classList.add("selected");
+        }
+        cell.onclick = () => {
+          selectedDate = dateKey;
+          updateSelectedDateLabel();
+          render();
+          renderCalendar();
+        };
+        calendarGrid.appendChild(cell);
+      }
+    }
+
+    // 페이지를 처음 열 때 한 번 그려줌
+    updateSelectedDateLabel();
+    loadUserData();
+    renderCalendar();
+  </script>
+</body>
+</html>
